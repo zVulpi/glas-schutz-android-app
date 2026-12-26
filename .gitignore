@@ -1,0 +1,15 @@
+.gradle/
+build/
+local.properties
+keystore.properties
+uebergabe/
+*.apk
+.kotlin/
+
+# Signaturschlüssel und Geheimnisse
+schluessel/
+*.p12
+*.jks
+*.keystore
+.env*
+Schluessel-Passwort*

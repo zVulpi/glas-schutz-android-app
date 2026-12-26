@@ -1,0 +1,92 @@
+# Adressen, die nie blockiert werden, auch wenn eine Liste sie nach einer Aktualisierung enthält.
+# Gilt jeweils samt Unteradressen.
+
+[immer]
+# Netzprüfung und Anmeldeseiten
+connectivitycheck.gstatic.com
+connectivitycheck.android.com
+connect.rom.miui.com
+captive.apple.com
+detectportal.firefox.com
+# Push
+fcm.googleapis.com
+fcmregistrations.googleapis.com
+firebaseinstallations.googleapis.com
+mtalk.google.com
+alt1-mtalk.google.com
+alt2-mtalk.google.com
+alt3-mtalk.google.com
+alt4-mtalk.google.com
+alt5-mtalk.google.com
+alt6-mtalk.google.com
+alt7-mtalk.google.com
+alt8-mtalk.google.com
+mobile-gtalk.l.google.com
+android.clients.google.com
+push.services.mozilla.com
+xmpush.xiaomi.com
+xmpush.global.xiaomi.com
+msg.xiaomi.net
+chat.global.xiaomi.net
+# Anmeldung
+accounts.google.com
+oauth2.googleapis.com
+appleid.apple.com
+login.microsoftonline.com
+login.live.com
+account.xiaomi.com
+www.recaptcha.net
+hcaptcha.com
+challenges.cloudflare.com
+arkoselabs.com
+# Bezahlen
+pay.google.com
+payments.google.com
+paypal.com
+paypalobjects.com
+stripe.com
+stripe.network
+klarna.com
+klarnacdn.net
+klarnaservices.com
+adyen.com
+cardinalcommerce.com
+arcot.com
+3dsecure.io
+wlp-acs.com
+netcetera-payment.ch
+# Filterlisten
+raw.githubusercontent.com
+
+[ausgewogen]
+# Videos und Bilder
+googlevideo.com
+ytimg.com
+youtubei.googleapis.com
+s.youtube.com
+jnn-pa.googleapis.com
+nflxvideo.net
+nflxso.net
+cdninstagram.com
+fbcdn.net
+tiktokcdn.com
+tiktokcdn-eu.com
+ttwstatic.com
+scdn.co
+ttvnw.net
+# App-Funktionen
+graph.facebook.com
+graph.instagram.com
+i.instagram.com
+connect.facebook.net
+firebaseremoteconfig.googleapis.com
+onesignal.com
+launchdarkly.com
+app.link
+onelink.me
+# Zustimmungsfenster, ohne die manche Seiten hängen
+cookielaw.org
+cookiebot.com
+usercentrics.eu
+privacy-center.org
+privacy-mgmt.com
