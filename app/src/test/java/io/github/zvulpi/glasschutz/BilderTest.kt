@@ -9,6 +9,10 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import androidx.compose.ui.graphics.Color
+import io.github.zvulpi.glasschutz.daten.Flaeche
+import io.github.zvulpi.glasschutz.ui.AppThema
+import io.github.zvulpi.glasschutz.ui.Farben
 import io.github.zvulpi.glasschutz.ui.GlasThema
 import io.github.zvulpi.glasschutz.ui.Oberflaeche
 import io.github.zvulpi.glasschutz.ui.Ort
@@ -42,7 +46,7 @@ class BilderTest {
         app.lage.value = Lage(Zustand.AN)
     }
 
-    private fun zeige(dunkel: Boolean) { r.setContent { GlasThema(dunkel) { Oberflaeche(app, ziel, {}, {}) } }; warte() }
+    private fun zeige(dunkel: Boolean, matt: Long? = null) { r.setContent { GlasThema(Farben(dunkel, matt?.let { Color(it) })) { Oberflaeche(app, ziel, {}, {}) } }; warte() }
     private fun warte() { repeat(6) { r.mainClock.advanceTimeBy(700); Thread.sleep(120); r.waitForIdle() } }
     private fun bild(n: String) { warte(); captureScreenRoboImage("build/bilder/$n.png") }
 
@@ -54,6 +58,20 @@ class BilderTest {
         zeige(true); bild("start-dunkel")
         app.lage.value = Lage(Zustand.PAUSE, System.currentTimeMillis() + 300_000); bild("pause-dunkel")
         ziel.value = Ort.REGLER; warte(); r.onNodeWithText("DNS-Anbieter").performClick(); bild("dns-dunkel")
+    }
+    @Test fun mattHell() {
+        zeige(false, 0xFFFAFBFC); bild("matt-start")
+        for (o in listOf(Ort.HILFE, Ort.RECHTE, Ort.CHECK, Ort.REGLER)) { ziel.value = o; bild("matt-$o") }
+        r.onNodeWithText("DNS-Anbieter").performClick(); bild("matt-dns")
+    }
+    @Test fun mattDunkel() { zeige(true, 0xFF1D2328); bild("matt-start-dunkel"); ziel.value = Ort.REGLER; bild("matt-regler-dunkel") }
+    @Test fun mattKupfer() { zeige(true, 0xFFB87A55); bild("matt-start-kupfer"); ziel.value = Ort.REGLER; bild("matt-regler-kupfer") }
+    @Test fun aussehenWaehlen() {
+        r.setContent { AppThema(app) { Oberflaeche(app, ziel, {}, {}) } }; ziel.value = Ort.REGLER; warte()
+        r.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Matt")); warte()
+        r.onNodeWithText("Braucht den Launcher", substring = true).assertExists()
+        r.onNodeWithText("Matt").performClick(); bild("matt-gewaehlt")
+        check(app.einstellungen.flaeche == Flaeche.MATT)
     }
     @Test fun erlauben() {
         zeige(false); ziel.value = Ort.HILFE; warte()

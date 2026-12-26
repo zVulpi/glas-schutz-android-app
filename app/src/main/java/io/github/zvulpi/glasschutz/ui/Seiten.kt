@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.zvulpi.glasschutz.BuildConfig
 import io.github.zvulpi.glasschutz.GlasSchutzApp
+import io.github.zvulpi.glasschutz.daten.Flaeche
 import io.github.zvulpi.glasschutz.dienst.Aufgaben
 import io.github.zvulpi.glasschutz.dienst.SchutzDienst
 import io.github.zvulpi.glasschutz.kern.Anbieter
@@ -192,6 +193,16 @@ fun ReglerSeite(app: GlasSchutzApp, navi: Navi, kachel: () -> Unit) {
             } else T("Nur die Tageszahl wird gezählt, ohne Apps und Adressen.", groesse = 14.sp, farbe = farben.leise)
             Spacer(Modifier.height(14.dp))
             Knopf("Jetzt löschen") { loeschen = true }
+        } }
+        item(key = "aussehen") { Karte {
+            val flaeche by app.aussehen.flaeche.collectAsState(); val vorgabe by app.aussehen.vorgabe.collectAsState()
+            T("Aussehen", dicke = 600)
+            Auswahl(Flaeche.entries, flaeche, { it.titel }, Modifier.padding(vertical = 12.dp)) { app.aussehen.waehle(it) }
+            T(when {
+                flaeche != Flaeche.LAUNCHER -> "Hell oder dunkel wie das Handy."
+                vorgabe != null -> "Folgt deinem Launcher „Glas“."
+                else -> "Braucht den Launcher „Glas“ ab Version 6.16. Bis dahin bleibt es beim Glas."
+            }, groesse = 15.sp, farbe = farben.leise)
         } }
         item(key = "laufen") { Karte {
             T("Damit es zuverlässig läuft", dicke = 600)

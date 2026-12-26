@@ -97,17 +97,20 @@ private fun Leiste(ebene: androidx.compose.ui.graphics.layer.GraphicsLayer, navi
     val aktiv = navi.stapel.lastOrNull { it in Ort.reiter } ?: Ort.START
     val b = 76.dp
     Box(modifier.navigationBarsPadding().padding(bottom = 12.dp)
-        .dropShadow(form, Shadow(28.dp, f.schatten, offset = DpOffset(0.dp, 8.dp)))
+        .then(if (f.matt != null) Modifier else Modifier.dropShadow(form, Shadow(28.dp, f.schatten, offset = DpOffset(0.dp, 8.dp))))
+        // Bei matt trennt ein Ring in der Hintergrundfarbe die Leiste von den gleichfarbigen Karten
+        .then(if (f.matt != null) Modifier.clip(form).background(f.grund).padding(5.dp) else Modifier)
         .clip(form)
         .onGloballyPositioned { ort = it.positionInRoot() }
         .drawBehind {
+            if (f.matt != null) return@drawBehind
             matt.renderEffect = BlurEffect(22.dp.toPx(), 22.dp.toPx(), TileMode.Clamp)
             matt.record { translate(-ort.x, -ort.y) { drawLayer(ebene) } }
             drawLayer(matt)
         }
         .glas(f, form).padding(5.dp)) {
         val x by animateDpAsState(b * Ort.reiter.indexOf(aktiv), spring(0.78f, Spring.StiffnessMediumLow), label = "reiter")
-        Box(Modifier.offset(x).size(b, 54.dp).clip(form).background(if (f.dunkel) Color(0x2BFFFFFF) else Color(0xB3FFFFFF)))
+        Box(Modifier.offset(x).size(b, 54.dp).clip(form).background(f.reiter))
         Row {
             listOf("Start" to Zeichen.SCHILD, "Rechte" to Zeichen.RECHTE, "Check" to Zeichen.CHECK, "Regler" to Zeichen.REGLER).forEachIndexed { i, (name, z) ->
                 val o = Ort.reiter[i]; val an = o == aktiv

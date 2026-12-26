@@ -147,11 +147,11 @@ private fun Held(app: GlasSchutzApp, l: Lage, schalte: (Boolean) -> Unit) {
             .semantics { contentDescription = "Schutz"; toggleableState = ToggleableState(an) }
             .graphicsLayer { val s = 0.95f + 0.05f * kraft; scaleX = s; scaleY = s }
             .size(188.dp)
-            .dropShadow(CircleShape, Shadow(36.dp, f.schatten, offset = DpOffset(0.dp, 14.dp)))
+            .then(if (f.matt != null) Modifier else Modifier.dropShadow(CircleShape, Shadow(36.dp, f.schatten, offset = DpOffset(0.dp, 14.dp))))
             .glas(f, CircleShape)
             .drawBehind {
                 // Lichtkante oben links, die mit dem Einschalten heller wird
-                drawCircle(Brush.radialGradient(listOf(lerp(f.glasUnten, f.kanteOben, 0.75f * kraft), f.glasUnten.copy(alpha = 0f)),
+                if (f.matt == null) drawCircle(Brush.radialGradient(listOf(lerp(f.glasUnten, f.kanteOben, 0.75f * kraft), f.glasUnten.copy(alpha = 0f)),
                     center.copy(x = size.width * 0.32f, y = size.height * 0.24f), size.width * 0.62f))
             }, Alignment.Center) {
             Spacer(Modifier.size(84.dp).drawBehind {

@@ -46,26 +46,68 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import androidx.core.graphics.drawable.toBitmap
+import androidx.activity.compose.LocalActivity
+import androidx.core.view.WindowCompat
+import io.github.zvulpi.glasschutz.GlasSchutzApp
 import io.github.zvulpi.glasschutz.R
+import io.github.zvulpi.glasschutz.daten.Flaeche
+import io.github.zvulpi.glasschutz.daten.Vorgabe
 import io.github.zvulpi.glasschutz.rechte.Apps
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-class Farben(val dunkel: Boolean) {
-    val grund = if (dunkel) Color(0xFF0E1114) else Color(0xFFEEF1F4)
-    val fleck1 = if (dunkel) Color(0xFF2A343D) else Color(0xFFFFFFFF)
-    val fleck2 = if (dunkel) Color(0xFF1B2830) else Color(0xFFCFDAE4)
-    val fleck3 = if (dunkel) Color(0xFF232A35) else Color(0xFFDCE0EA)
-    val text = if (dunkel) Color(0xFFF1F4F6) else Color(0xFF1B2229)
-    val leise = if (dunkel) Color(0xFFA3AEB8) else Color(0xFF55616C)
-    val akzent = if (dunkel) Color(0xFFDDE6ED) else Color(0xFF3A4854)
-    val aufAkzent = if (dunkel) Color(0xFF14191D) else Color(0xFFFFFFFF)
-    val glasOben = if (dunkel) Color(0x24FFFFFF) else Color(0xB8FFFFFF)
-    val glasUnten = if (dunkel) Color(0x12FFFFFF) else Color(0x7AFFFFFF)
-    val kanteOben = if (dunkel) Color(0x4DFFFFFF) else Color(0xFFFFFFFF)
-    val kanteUnten = if (dunkel) Color(0x14FFFFFF) else Color(0x59FFFFFF)
-    val linie = if (dunkel) Color(0x1FFFFFFF) else Color(0x1A2B3A47)
-    val schatten = if (dunkel) Color(0x59000000) else Color(0x1F33475A)
+/** Farben der Oberfläche. Mit [matt] sind Flächen einfarbig, ohne Verlauf, Lichtkante und Schatten; alles Übrige leitet sich davon ab. */
+class Farben(dunkel: Boolean, val matt: Color? = null) {
+    // Bei matt entscheidet die Fläche selbst, ob helle oder dunkle Schrift darauf besser lesbar ist
+    val dunkel = if (matt == null) dunkel else kontrast(Color.White, matt) >= kontrast(Color.Black, matt)
+    private fun <E> w(d: E, h: E) = if (this.dunkel) d else h
+
+    val grund = if (matt == null) w(Color(0xFF0E1114), Color(0xFFEEF1F4)) else when {
+        this.dunkel -> if (matt.luminance() < 0.011f) Color.White.copy(alpha = 0.11f).compositeOver(matt) else lerp(matt, Color.Black, 0.35f)
+        matt.luminance() > 0.6f -> lerp(matt, Color.Black, 0.06f)
+        else -> lerp(matt, Color.White, 0.25f)
+    }
+    val fleck1 = w(Color(0xFF2A343D), Color(0xFFFFFFFF))
+    val fleck2 = w(Color(0xFF1B2830), Color(0xFFCFDAE4))
+    val fleck3 = w(Color(0xFF232A35), Color(0xFFDCE0EA))
+    val text = w(HELL, DUNKEL).let { if (matt == null || lesbar(it)) it else w(Color.White, Color.Black) }
+    val leise = if (matt == null) w(Color(0xFFA3AEB8), Color(0xFF55616C))
+        else listOf(0.35f, 0.25f, 0.15f, 0.08f).map { lerp(text, matt, it) }.firstOrNull(::lesbar) ?: text
+    val akzent = if (matt == null) w(Color(0xFFDDE6ED), Color(0xFF3A4854)) else text
+    val aufAkzent = matt ?: w(Color(0xFF14191D), Color(0xFFFFFFFF))
+    val glasOben = matt ?: w(Color(0x24FFFFFF), Color(0xB8FFFFFF))
+    val glasUnten = matt ?: w(Color(0x12FFFFFF), Color(0x7AFFFFFF))
+    val kanteOben = w(Color(0x4DFFFFFF), Color(0xFFFFFFFF))
+    val kanteUnten = w(Color(0x14FFFFFF), Color(0x59FFFFFF))
+    val linie = if (matt == null) w(Color(0x1FFFFFFF), Color(0x1A2B3A47)) else text.copy(alpha = 0.12f)
+    val schatten = if (matt == null) w(Color(0x59000000), Color(0x1F33475A)) else Color.Transparent
+    /** Das gewählte Feld in einer Auswahl. */
+    val gewaehlt = if (matt == null) w(Color(0x40FFFFFF), Color.White) else ton(0.18f, Color.White)
+    val reiter = if (matt == null) w(Color(0x2BFFFFFF), Color(0xB3FFFFFF)) else ton(0.14f, null)
+    /** Knöpfe liegen oft auf einer Karte und brauchen bei matt einen eigenen Ton. */
+    val knopf = if (matt == null) Color.Transparent else ton(0.10f, null)
+
+    private fun lesbar(c: Color) = kontrast(c, matt!!) >= 4.5f && kontrast(c, grund) >= 4.5f
+    /** Leichter Ton aus der Schriftfarbe. Würde die Schrift darauf zu schwach, geht es in die andere Richtung. */
+    private fun ton(a: Float, hell: Color?) = when {
+        !dunkel && hell != null -> hell.copy(alpha = 0.85f)
+        text.copy(alpha = a).let { t -> listOf(matt!!, grund).all { kontrast(text, t.compositeOver(linie.compositeOver(it))) >= 4.5f } } -> text.copy(alpha = a)
+        else -> w(Color.Black, Color.White).copy(alpha = 0.3f)
+    }
+
+    companion object {
+        private val HELL = Color(0xFFF1F4F6)
+        private val DUNKEL = Color(0xFF1B2229)
+        fun kontrast(a: Color, b: Color): Float { val x = a.luminance() + 0.05f; val y = b.luminance() + 0.05f; return maxOf(x, y) / minOf(x, y) }
+        fun mattStandard(dunkel: Boolean) = if (dunkel) Color(0xFF1D2328) else Color(0xFFFAFBFC)
+
+        /** Eigene Wahl zuerst. „Wie Launcher“ übernimmt, was er vorgibt; ohne ihn bleibt es beim Glas. */
+        fun fuer(f: Flaeche, v: Vorgabe?, system: Boolean): Farben = when (f) {
+            Flaeche.GLAS -> Farben(system)
+            Flaeche.MATT -> Farben(system, mattStandard(system))
+            Flaeche.LAUNCHER -> if (v == null) Farben(system) else Farben(!v.hell, if (v.matt) v.farbe?.let { Color(it) } ?: mattStandard(!v.hell) else null)
+        }
+    }
 }
 
 val LocalFarben = staticCompositionLocalOf { Farben(false) }
@@ -75,8 +117,20 @@ private fun schnitt(w: Int) = Font(R.font.snpro, FontWeight(w), variationSetting
 val SnPro = FontFamily(listOf(400, 500, 600, 700).map(::schnitt))
 
 @Composable
-fun GlasThema(dunkel: Boolean = isSystemInDarkTheme(), inhalt: @Composable () -> Unit) =
-    CompositionLocalProvider(LocalFarben provides remember(dunkel) { Farben(dunkel) }, content = inhalt)
+fun GlasThema(f: Farben, inhalt: @Composable () -> Unit) = CompositionLocalProvider(LocalFarben provides f, content = inhalt)
+
+@Composable
+fun AppThema(app: GlasSchutzApp, inhalt: @Composable () -> Unit) {
+    val flaeche by app.aussehen.flaeche.collectAsState(); val vorgabe by app.aussehen.vorgabe.collectAsState()
+    val system = isSystemInDarkTheme()
+    val f = remember(flaeche, vorgabe, system) { Farben.fuer(flaeche, vorgabe, system) }
+    // Uhr und Symbole der Statusleiste müssen zum Hintergrund passen, auch wenn der vom System abweicht
+    val fenster = LocalActivity.current?.window
+    if (fenster != null) SideEffect {
+        WindowCompat.getInsetsController(fenster, fenster.decorView).apply { isAppearanceLightStatusBars = !f.dunkel; isAppearanceLightNavigationBars = !f.dunkel }
+    }
+    GlasThema(f, inhalt)
+}
 
 @Composable
 fun T(
@@ -96,6 +150,7 @@ fun Hintergrund(modifier: Modifier = Modifier) {
     val f = farben
     Spacer(modifier.fillMaxSize().drawBehind {
         drawRect(f.grund)
+        if (f.matt != null) return@drawBehind
         fun fleck(c: Color, x: Float, y: Float, r: Float) {
             val m = Offset(size.width * x, size.height * y)
             drawRect(Brush.radialGradient(listOf(c, c.copy(alpha = 0f)), m, size.width * r))
@@ -106,7 +161,7 @@ fun Hintergrund(modifier: Modifier = Modifier) {
     })
 }
 
-fun Modifier.glas(f: Farben, form: Shape = RoundedCornerShape(28.dp), deckend: Boolean = false) = this
+fun Modifier.glas(f: Farben, form: Shape = RoundedCornerShape(28.dp), deckend: Boolean = false) = if (f.matt != null) clip(form).background(f.matt) else this
     .dropShadow(form, Shadow(24.dp, f.schatten, offset = DpOffset(0.dp, 8.dp)))
     .clip(form)
     .then(if (deckend) Modifier.background(if (f.dunkel) Color(0xF21D2328) else Color(0xF5F7F9FB)) else Modifier)
@@ -132,7 +187,7 @@ fun Knopf(text: String, modifier: Modifier = Modifier, voll: Boolean = false, tu
     val f = farben; val form = CircleShape
     Box(
         modifier.tippbar(tu = tu).heightIn(min = 48.dp)
-            .then(if (voll) Modifier.clip(form).background(f.akzent) else Modifier.glas(f, form))
+            .then(if (voll) Modifier.clip(form).background(f.akzent) else if (f.matt != null) Modifier.clip(form).background(f.knopf) else Modifier.glas(f, form))
             .padding(horizontal = 20.dp, vertical = 11.dp),
         Alignment.Center,
     ) { T(text, groesse = 16.sp, dicke = 600, farbe = if (voll) f.aufAkzent else f.text, mitte = true) }
@@ -157,7 +212,7 @@ fun <E> Auswahl(alle: List<E>, gewaehlt: E, name: (E) -> String, modifier: Modif
         val b = maxWidth / alle.size
         val x by animateDpAsState(b * alle.indexOf(gewaehlt), spring(0.8f, Spring.StiffnessMediumLow), label = "auswahl")
         Box(Modifier.offset(x).width(b).fillMaxHeight().clip(CircleShape)
-            .background(if (f.dunkel) Color(0x40FFFFFF) else Color.White))
+            .background(f.gewaehlt))
         Row { alle.forEach { e ->
             Box(Modifier.width(b).fillMaxHeight().clickable(remember { MutableInteractionSource() }, null, role = Role.Tab) { waehle(e) }
                 .semantics { stateDescription = if (e == gewaehlt) "ausgewählt" else "" }, Alignment.Center) {

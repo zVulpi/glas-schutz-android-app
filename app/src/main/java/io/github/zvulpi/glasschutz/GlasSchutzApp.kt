@@ -1,6 +1,7 @@
 package io.github.zvulpi.glasschutz
 
 import android.app.Application
+import io.github.zvulpi.glasschutz.daten.Aussehen
 import io.github.zvulpi.glasschutz.daten.Einstellungen
 import io.github.zvulpi.glasschutz.daten.Listen
 import io.github.zvulpi.glasschutz.daten.Protokoll
@@ -26,6 +27,7 @@ class GlasSchutzApp : Application() {
     val einstellungen by lazy { Einstellungen(this) }
     val protokoll by lazy { Protokoll(this, einstellungen) }
     val listen by lazy { Listen(this, einstellungen) }
+    val aussehen by lazy { Aussehen(this, einstellungen) }
     val lage = MutableStateFlow(Lage())
     /** Zählt hoch, wenn etwas Neues blockiert wurde. Die Oberfläche liest dann nach. */
     val puls = MutableStateFlow(0)

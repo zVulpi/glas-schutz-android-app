@@ -29,6 +29,15 @@ class Einstellungen(c: Context) {
         get() = Anbieter.entries.firstOrNull { it.name == p.getString("anbieter", null) } ?: Anbieter.QUAD9
         set(v) = p.edit { putString("anbieter", v.name) }
 
+    var flaeche: Flaeche
+        get() = Flaeche.entries.firstOrNull { it.name == p.getString("flaeche", null) } ?: Flaeche.LAUNCHER
+        set(v) = p.edit { putString("flaeche", v.name) }
+
+    /** Zuletzt gelesenes Aussehen des Launchers als "matt|hell|farbe". */
+    var vorgabe: Vorgabe?
+        get() = p.getString("vorgabe", null)?.split('|')?.takeIf { it.size == 3 }?.let { Vorgabe(it[0] == "true", it[1] == "true", it[2].toIntOrNull()) }
+        set(v) = p.edit { putString("vorgabe", v?.let { "${it.matt}|${it.hell}|${it.farbe}" }) }
+
     /** Apps, die ganz am Filter vorbeilaufen. */
     var ohneFilter: Set<String>
         get() = p.getStringSet("ohneFilter", null)?.toSet() ?: emptySet()

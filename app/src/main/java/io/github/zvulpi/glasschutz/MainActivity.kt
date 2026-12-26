@@ -12,11 +12,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import io.github.zvulpi.glasschutz.dienst.Hinweise
 import io.github.zvulpi.glasschutz.dienst.Kachel
 import io.github.zvulpi.glasschutz.dienst.SchutzDienst
-import io.github.zvulpi.glasschutz.ui.GlasThema
+import io.github.zvulpi.glasschutz.ui.AppThema
 import io.github.zvulpi.glasschutz.ui.Oberflaeche
+import kotlinx.coroutines.launch
 import kotlin.concurrent.thread
 
 class MainActivity : ComponentActivity() {
@@ -35,7 +39,8 @@ class MainActivity : ComponentActivity() {
         thread { if (app.listen.filter.groesse == 0) runCatching { app.listen.lade() } }
         if (b == null) uebernimm(intent)
         if (b == null && app.einstellungen.gewollt && !SchutzDienst.laeuft && VpnService.prepare(this) == null) starte()
-        setContent { GlasThema { Oberflaeche(app, ziel, ::schalte, ::kachelAnbieten) } }
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { app.aussehen.folge() } }
+        setContent { AppThema(app) { Oberflaeche(app, ziel, ::schalte, ::kachelAnbieten) } }
     }
 
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); uebernimm(i) }

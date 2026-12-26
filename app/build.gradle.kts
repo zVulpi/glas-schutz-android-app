@@ -18,8 +18,8 @@ android {
         applicationId = "io.github.zvulpi.glasschutz"
         minSdk = 34
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         // SHA-256 des Zertifikats, mit dem der Launcher „Glas“ signiert ist
         buildConfigField("String", "LAUNCHER_ZERTIFIKAT", "\"9c5b5234267c3561a74059ad7984ad98570081033ca74481fddd0bfe81e3ebbd\"")
     }

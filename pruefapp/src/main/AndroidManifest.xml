@@ -13,6 +13,7 @@
         <service android:name=".FremdVpn" android:exported="true" android:permission="android.permission.BIND_VPN_SERVICE">
             <intent-filter><action android:name="android.net.VpnService" /></intent-filter>
         </service>
+        <provider android:name=".Aussehen" android:authorities="${applicationId}.aussehen" android:exported="true" />
         <receiver android:name=".Schalter" android:exported="true" />
     </application>
 </manifest>
