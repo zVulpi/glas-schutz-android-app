@@ -73,11 +73,18 @@ class ListenTest {
     }
     @Test fun neueListeUndUnveraendert() {
         val e = Einstellungen(c); val l = Listen(c, e); l.lade()
-        val gross = (1..90_000).joinToString("\n") { "neu$it.example" }
+        val gross = (1..200_000).joinToString("\n") { "neu$it.example" }
         assertEquals(Listen.Ergebnis.NEU, l.aktualisiere(klient(200) { gross }))
         assertNotNull(l.filter.pruefe("a.neu77.example")); assertNull(l.filter.pruefe("google-analytics.com"))
         assertEquals(Listen.Ergebnis.UNVERAENDERT, l.aktualisiere(klient(304) { "" }))
         assertNotNull("übersteht Neustart", Listen(c, e).also { it.lade() }.filter.pruefe("neu77.example"))
+    }
+    @Test fun schadseitenSchaltbar() {
+        val e = Einstellungen(c); val l = Listen(c, e); l.lade(); val mit = l.filter.groesse
+        val boese = java.util.zip.GZIPInputStream(c.assets.open("listen/tif.medium.bin")).bufferedReader().useLines { z -> z.first { !it.startsWith("#") && l.filter.pruefe(it)?.liste == Liste.GEFAHR } }
+        e.schadseiten = false; l.lade(); assertNull(l.filter.pruefe(boese)); assertNotNull(l.filter.pruefe("log.tiktokv.com")); assertTrue(mit - l.filter.groesse > 200_000)
+        e.schadseiten = true; l.lade()
+        for (n in listOf("accounts.google.com", "paypal.com", "www.sparkasse.de", "mtalk.google.com", "web.whatsapp.com", "www.tiktok.com", "login.microsoftonline.com", "github.com", "dns.quad9.net")) assertNull(n, l.filter.pruefe(n))
     }
     @Test fun strengLaedtOffline() { val e = Einstellungen(c); e.stufe = Stufe.STRENG; val l = Listen(c, e); l.lade(); assertTrue(l.filter.groesse > 200_000) }
 }

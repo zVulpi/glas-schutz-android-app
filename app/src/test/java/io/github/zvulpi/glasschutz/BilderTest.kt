@@ -52,13 +52,29 @@ class BilderTest {
 
     @Test fun hell() {
         zeige(false); bild("start")
-        for (o in listOf(Ort.HILFE, Ort.RECHTE, Ort.CHECK, Ort.REGLER, Ort.GRENZEN, Ort.APPS, Ort.LIZENZEN)) { ziel.value = o; bild(o) }
+        for (o in listOf(Ort.HILFE, Ort.RECHTE, Ort.REGLER, Ort.GRENZEN, Ort.APPS, Ort.LIZENZEN)) { ziel.value = o; bild(o) }
     }
     @Test fun dunkel() {
         zeige(true); bild("start-dunkel")
         app.lage.value = Lage(Zustand.PAUSE, System.currentTimeMillis() + 300_000); bild("pause-dunkel")
         ziel.value = Ort.REGLER; warte(); r.onNodeWithText("DNS-Anbieter").performClick(); bild("dns-dunkel")
     }
+    @Test fun check() {
+        zeige(false); ziel.value = Ort.CHECK; r.waitUntil(20_000) { warte(); app.sicherheit.stand.value != null }; bild("check-leer")
+        val sms = "android.permission.READ_SMS"
+        for ((p, n) in listOf("de.falsch" to "WhatsApp", "com.thetruth" to "System Service")) shadowOf(app.packageManager).installPackage(PackageInfo().apply {
+            packageName = p; requestedPermissions = arrayOf(sms); requestedPermissionsFlags = IntArray(1) { PackageInfo.REQUESTED_PERMISSION_GRANTED }
+            applicationInfo = ApplicationInfo().apply { packageName = p; name = n; nonLocalizedLabel = n; targetSdkVersion = 36 }
+        })
+        r.onNodeWithText("Jetzt prüfen").performClick(); r.waitUntil(20_000) { warte(); app.sicherheit.stand.value!!.befunde.size == 2 }; bild("check-funde")
+        r.onNodeWithText("WhatsApp").performClick(); bild("check-blatt")
+        r.onNodeWithText("Ist in Ordnung").performClick(); r.waitUntil(20_000) { warte(); app.sicherheit.stand.value!!.befunde.size == 1 }
+        check(app.einstellungen.auffaellig == 1)
+        r.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Glas Schutz sieht Apps", substring = true)); bild("check-unten")
+        r.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Privatsphäre")); r.onNodeWithText("Privatsphäre").performClick(); bild("check-privat")
+        ziel.value = Ort.START; bild("start-fund")
+    }
+    @Test fun checkMatt() { zeige(true, 0xFF1D2328); ziel.value = Ort.CHECK; r.waitUntil(20_000) { warte(); app.sicherheit.stand.value != null }; bild("check-matt") }
     @Test fun mattHell() {
         zeige(false, 0xFFFAFBFC); bild("matt-start")
         for (o in listOf(Ort.HILFE, Ort.RECHTE, Ort.CHECK, Ort.REGLER)) { ziel.value = o; bild("matt-$o") }

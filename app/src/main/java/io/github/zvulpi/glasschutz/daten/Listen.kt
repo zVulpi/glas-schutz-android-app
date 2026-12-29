@@ -26,7 +26,7 @@ class Listen(private val c: Context, private val e: Einstellungen) {
 
     /** Baut den Filter neu. Beim ersten Mal werden die mitgelieferten Listen umgewandelt. */
     @Synchronized
-    fun lade() { filter = Filter(e.stufe.listen.map { it to menge(it) }, Filter.leseFrei(frei, e.stufe), e.ausnahmen()) }
+    fun lade() { filter = Filter(e.listen.map { it to menge(it) }, Filter.leseFrei(frei, e.stufe), e.ausnahmen()) }
 
     /** Nur die Ausnahmen neu lesen, ohne die Listen anzufassen. */
     fun ladeRegeln() { filter = filter.mit(e.ausnahmen()) }
@@ -37,7 +37,7 @@ class Listen(private val c: Context, private val e: Einstellungen) {
     fun aktualisiere(k: OkHttpClient = klient, adresse: (Liste) -> String = { it.adresse }): Ergebnis = synchronized(laden) {
         e.letzterVersuch = System.currentTimeMillis()
         var ergebnis = Ergebnis.UNVERAENDERT
-        for (l in e.stufe.listen) {
+        for (l in e.listen) {
             val marke = "etag.${l.datei}"
             try {
                 val r = Request.Builder().url(adresse(l)).header("user-agent", "GlasSchutz")
@@ -71,6 +71,6 @@ class Listen(private val c: Context, private val e: Einstellungen) {
     }
 
     companion object {
-        private val klient by lazy { OkHttpClient.Builder().callTimeout(90, TimeUnit.SECONDS).build() }
+        val klient by lazy { OkHttpClient.Builder().callTimeout(90, TimeUnit.SECONDS).build() }
     }
 }

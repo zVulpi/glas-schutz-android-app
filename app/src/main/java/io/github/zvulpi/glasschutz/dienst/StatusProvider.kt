@@ -33,6 +33,7 @@ class StatusProvider : ContentProvider() {
                 putBoolean("an", l.zustand == Zustand.AN)
                 putLong("pauseBis", if (l.zustand == Zustand.PAUSE) l.pauseBis else 0)
                 putInt("blockiertHeute", app.protokoll.heute())
+                putInt("auffaellig", app.einstellungen.auffaellig)
                 putParcelableArrayList("topApps", ArrayList(app.protokoll.topApps(6).filter { it.paket != UNBEKANNT }.take(5).map {
                     Bundle().apply {
                         putString("name", Apps.name(app, it.paket)); putInt("anzahl", it.anzahl); putString("paket", it.paket)

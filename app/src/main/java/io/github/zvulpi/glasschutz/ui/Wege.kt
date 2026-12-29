@@ -25,6 +25,20 @@ object Wege {
         Intent("miui.intent.action.APP_PERM_EDITOR").setPackage("com.miui.securitycenter").putExtra("extra_pkgname", p),
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, paket(p)))
 
+    fun deinstalliere(c: Context, p: String) = c.starte(Intent(Intent.ACTION_DELETE, paket(p)), Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, paket(p)))
+    private val sicherheit get() = Intent(Settings.ACTION_SECURITY_SETTINGS)
+    fun playProtect(c: Context) = c.starte(Intent("com.google.android.gms.settings.VERIFY_APPS_SETTINGS").setPackage("com.google.android.gms"),
+        *listOfNotNull(c.packageManager.getLaunchIntentForPackage("com.android.vending")).toTypedArray(), sicherheit)
+    fun systemupdate(c: Context) = c.starte(ziel("com.android.updater", "com.android.updater.MainActivity"), Intent("android.settings.SYSTEM_UPDATE_SETTINGS"), Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))
+    fun sperre(c: Context) = c.starte(Intent(android.app.admin.DevicePolicyManager.ACTION_SET_NEW_PASSWORD), sicherheit)
+    fun entwickler(c: Context) = c.starte(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS), Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))
+    fun zertifikate(c: Context) = c.starte(Intent("com.android.settings.TRUSTED_CREDENTIALS_USER"), sicherheit)
+    fun bedienungshilfen(c: Context) = c.starte(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), Intent(Settings.ACTION_SETTINGS))
+    fun mitteilungen(c: Context) = c.starte(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS), Intent(Settings.ACTION_SETTINGS))
+    fun verwaltung(c: Context) = c.starte(ziel("com.android.settings", "com.android.settings.Settings\$DeviceAdminSettingsActivity"), ziel("com.android.settings", "com.android.settings.DeviceAdminSettings"), sicherheit)
+    fun quellen(c: Context) = c.starte(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES), sicherheit)
+    fun tastatur(c: Context) = c.starte(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS), Intent(Settings.ACTION_SETTINGS))
+
     fun vpn(c: Context) = c.starte(Intent(Settings.ACTION_VPN_SETTINGS), Intent(Settings.ACTION_WIRELESS_SETTINGS))
     fun netz(c: Context) = c.starte(Intent("android.settings.PRIVATE_DNS_SETTINGS"), Intent(Settings.ACTION_WIRELESS_SETTINGS))
     fun autostart(c: Context) = c.starte(

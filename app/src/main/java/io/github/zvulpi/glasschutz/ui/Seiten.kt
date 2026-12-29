@@ -128,7 +128,11 @@ private val punkte = listOf(
 fun CheckSeite(app: GlasSchutzApp, navi: Navi) {
     val c = LocalContext.current
     var fertig by remember { mutableStateOf(app.einstellungen.erledigt) }
+    var privat by rememberSaveable { mutableStateOf(false) }
+    val sicher = sicherheitsBild(app)
     Seite("Check") {
+        item(key = "wahl") { Auswahl(listOf(false, true), privat, { if (it) "Privatsphäre" else "Sicherheit" }) { privat = it } }
+        if (!privat) { sicherheit(sicher); return@Seite }
         item { T("${punkte.count { it.id in fertig }} von ${punkte.size} erledigt", Modifier.padding(horizontal = 6.dp), groesse = 15.sp, farbe = farben.leise) }
         items(punkte, { it.id }) { p ->
             val an = p.id in fertig
@@ -154,6 +158,7 @@ fun CheckSeite(app: GlasSchutzApp, navi: Navi) {
 fun ReglerSeite(app: GlasSchutzApp, navi: Navi, kachel: () -> Unit) {
     val e = app.einstellungen; val c = LocalContext.current; val bereich = rememberCoroutineScope()
     var stufe by remember { mutableStateOf(e.stufe) }
+    var schad by remember { mutableStateOf(e.schadseiten) }
     var anbieter by remember { mutableStateOf(e.anbieter) }
     var protokoll by remember { mutableStateOf(e.protokollAn) }
     var tage by remember { mutableIntStateOf(e.tage) }
@@ -170,6 +175,10 @@ fun ReglerSeite(app: GlasSchutzApp, navi: Navi, kachel: () -> Unit) {
             }
             T(if (stufe == Stufe.AUSGEWOGEN) "Blockiert bekannte Tracker und Werbung. Anmeldung, Bezahlen, Push und Videos bleiben frei."
                 else "Blockiert deutlich mehr, auch Absturzberichte und eigenes DNS in Browsern. Manches kann haken.", groesse = 15.sp, farbe = farben.leise)
+            Spacer(Modifier.height(10.dp)); Strich()
+            Zeile("Schadseiten sperren", "Bekannte Adressen für Betrug, Phishing und Schadsoftware.", hinten = { Schalter(schad, "Schadseiten sperren") {
+                schad = it; e.schadseiten = it; bereich.launch(Dispatchers.IO) { app.listen.lade(); stand++ }
+            } })
         } }
         item(key = "dns") { Karte(innen = 16.dp) { Zeile("DNS-Anbieter", anbieter.titel, hinten = { Bildchen(Zeichen.PFEIL) }) { anbieterOffen = true } } }
         item(key = "listen") { Karte(innen = 16.dp) {
@@ -178,9 +187,9 @@ fun ReglerSeite(app: GlasSchutzApp, navi: Navi, kachel: () -> Unit) {
                 remember(stand, laedt) { "%,d Adressen".format(java.util.Locale.GERMANY, app.listen.filter.groesse) },
                 if (e.letzteListe > 0) "Stand ${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(e.letzteListe))}" else "mitgeliefert").joinToString(" · "),
                 hinten = { if (faellig || laedt) T(if (laedt) "Lädt …" else "Laden", groesse = 15.sp, dicke = 600) }, tu = if (faellig && !laedt) ({
-                    laedt = true; bereich.launch(Dispatchers.IO) { runCatching { app.listen.aktualisiere() }; laedt = false }
+                    laedt = true; bereich.launch(Dispatchers.IO) { runCatching { Aufgaben.hole(app) }; laedt = false }
                 }) else null)
-            T(stufe.listen.joinToString(", ") { it.titel } + ". Höchstens täglich, möglichst im WLAN.", groesse = 14.sp, farbe = farben.leise)
+            T(remember(stufe, schad) { e.listen }.joinToString(", ") { it.titel } + ". Höchstens täglich, möglichst im WLAN.", groesse = 14.sp, farbe = farben.leise)
         } }
         item(key = "ausnahmen") { Karte(innen = 16.dp) { Zeile("Ausnahmen", (e.regeln.size + e.ohneFilter.size).let { if (it == 0) "Keine" else "$it" }, hinten = { Bildchen(Zeichen.PFEIL) }) { navi.geh(Ort.AUSNAHMEN) } } }
         item(key = "protokoll") { Karte {
@@ -246,6 +255,7 @@ private val grenzen = listOf(
     "Von Server zu Server" to "Shops und Apps können Daten direkt an Werbenetzwerke schicken, etwa über deine E-Mail-Adresse. Das läuft nie über dein Handy.",
     "Tracker unter derselben Adresse" to "Kommt ein Tracker von derselben Adresse wie der Dienst, würde eine Sperre den Dienst mit sperren.",
     "Feste Adressen und eigenes DNS" to "Apps und Browser mit eigenem DNS umgehen den Filter. „Streng“ sperrt viele bekannte dieser Dienste, aber nicht alle.",
+    "Viren und Trojaner" to "Glas Schutz sieht Apps nur von außen: Unterschrift, Herkunft, Rechte. Gut getarnte Schadsoftware erkennt es so nicht. Lass Play Protect an.",
     "Inhalte" to "Glas Schutz sieht nur Adressen, keine Inhalte. Es bricht keine Verschlüsselung auf.",
     "Das Mikrofon" to "Ob eine App zuhört, kann der Filter nicht erkennen. Sicher ist nur, ihr das Recht zu entziehen. Android zeigt laufende Zugriffe mit einem grünen Punkt.",
     "Dein DNS-Anbieter" to "Er sieht die erlaubten Adressen. Wähle einen, dem du vertraust.",
@@ -259,6 +269,7 @@ fun GrenzenSeite(navi: Navi) = Seite("Was es nicht kann", navi) {
 private class Quelle(val titel: String, val lizenz: String, val adresse: String, val datei: String)
 private val quellen = listOf(
     Quelle("HaGeZi DNS Blocklists", "GPL-3.0. Unverändert übernommen.", "https://github.com/hagezi/dns-blocklists", "GPL-3.0.txt"),
+    Quelle("Stalkerware Indicators, Echap", "CC BY 4.0. Unverändert übernommen.", "https://github.com/AssoEchap/stalkerware-indicators", "CC-BY-4.0.txt"),
     Quelle("SN Pro, Supernotes", "SIL Open Font License 1.1", "https://github.com/supernotes/sn-pro", "OFL.txt"),
     Quelle("OkHttp, Square", "Apache 2.0", "https://square.github.io/okhttp/", "Apache-2.0.txt"),
     Quelle("Jetpack Compose, Google", "Apache 2.0", "https://developer.android.com/compose", "Apache-2.0.txt"),

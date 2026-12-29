@@ -20,6 +20,7 @@ import io.github.zvulpi.glasschutz.dienst.Kachel
 import io.github.zvulpi.glasschutz.dienst.SchutzDienst
 import io.github.zvulpi.glasschutz.ui.AppThema
 import io.github.zvulpi.glasschutz.ui.Oberflaeche
+import io.github.zvulpi.glasschutz.ui.Ort
 import kotlinx.coroutines.launch
 import kotlin.concurrent.thread
 
@@ -36,7 +37,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(b)
         window.isNavigationBarContrastEnforced = false
-        thread { if (app.listen.filter.groesse == 0) runCatching { app.listen.lade() } }
+        thread { if (app.listen.filter.groesse == 0) runCatching { app.listen.lade() }; if (app.sicherheit.stand.value == null) runCatching { app.sicherheit.pruefe() } }
         if (b == null) uebernimm(intent)
         if (b == null && app.einstellungen.gewollt && !SchutzDienst.laeuft && VpnService.prepare(this) == null) starte()
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { app.aussehen.folge() } }
@@ -46,7 +47,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); uebernimm(i) }
 
     private fun uebernimm(i: Intent) {
-        when (val z = i.getStringExtra("ziel")) { null -> Unit; "start" -> schalte(true); else -> ziel.value = z }
+        when (val z = i.getStringExtra("ziel")) { null -> Unit; "sicherheit" -> ziel.value = Ort.CHECK; "start" -> schalte(true); else -> ziel.value = z }
     }
 
     fun schalte(an: Boolean) {

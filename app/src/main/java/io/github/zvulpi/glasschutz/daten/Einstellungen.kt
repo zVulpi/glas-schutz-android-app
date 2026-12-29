@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import io.github.zvulpi.glasschutz.kern.Anbieter
 import io.github.zvulpi.glasschutz.kern.Ausnahmen
+import io.github.zvulpi.glasschutz.kern.Liste
 import io.github.zvulpi.glasschutz.kern.Stufe
 
 class Einstellungen(c: Context) {
@@ -19,12 +20,27 @@ class Einstellungen(c: Context) {
     var letzteListe by Lang("letzteListe")
     var letzterVersuch by Lang("letzterVersuch")
     var micGesehen by Lang("micGesehen")
+    var letztePruefung by Lang("letztePruefung")
+    var schadseiten by Bool("schadseiten", true)
+    /** Zahl auffälliger Apps bei der letzten Prüfung, -1: noch nie geprüft. */
+    var auffaellig: Int
+        get() = p.getInt("auffaellig", -1)
+        set(v) = p.edit { putInt("auffaellig", v) }
+    /** Von dir freigegebene Apps als "paket|zertifikat". */
+    var appsInOrdnung: Set<String>
+        get() = p.getStringSet("appsInOrdnung", null)?.toSet() ?: emptySet()
+        set(v) = p.edit { putStringSet("appsInOrdnung", v) }
+    var gemeldet: Set<String>
+        get() = p.getStringSet("gemeldet", null)?.toSet() ?: emptySet()
+        set(v) = p.edit { putStringSet("gemeldet", v) }
     var tage: Int
         get() = p.getInt("tage", 7)
         set(v) = p.edit { putInt("tage", v) }
     var stufe: Stufe
         get() = Stufe.entries.firstOrNull { it.name == p.getString("stufe", null) } ?: Stufe.AUSGEWOGEN
         set(v) = p.edit { putString("stufe", v.name) }
+    /** Alle Filterlisten, die gerade gelten. */
+    val listen get() = stufe.listen + if (schadseiten) listOf(Liste.GEFAHR) else emptyList()
     var anbieter: Anbieter
         get() = Anbieter.entries.firstOrNull { it.name == p.getString("anbieter", null) } ?: Anbieter.QUAD9
         set(v) = p.edit { putString("anbieter", v.name) }

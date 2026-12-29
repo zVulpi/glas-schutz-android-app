@@ -58,5 +58,6 @@ object Hinweise {
     fun wiederFrei(c: Context) = info(c, 3, "Das andere VPN ist aus", "Glas Schutz wieder einschalten?")
     fun mikrofon(c: Context, apps: List<String>) = info(c, 4, "Mikrofon im Hintergrund",
         apps.joinToString(", ") + if (apps.size == 1) " hat es benutzt, ohne sichtbar zu sein." else " haben es benutzt, ohne sichtbar zu sein.", "rechte")
+    fun auffaellig(c: Context, apps: List<String>) = info(c, 5, if (apps.size == 1) "Eine App solltest du dir ansehen" else "${apps.size} Apps solltest du dir ansehen", apps.joinToString(", "), "sicherheit")
     fun weg(c: Context, id: Int) = nm(c).cancel(id)
 }

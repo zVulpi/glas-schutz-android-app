@@ -47,7 +47,9 @@ import io.github.zvulpi.glasschutz.daten.UNBEKANNT
 import io.github.zvulpi.glasschutz.dienst.Aufgaben
 import io.github.zvulpi.glasschutz.dienst.Hinweise
 import io.github.zvulpi.glasschutz.dienst.SchutzDienst
+import io.github.zvulpi.glasschutz.kern.Dringlichkeit
 import io.github.zvulpi.glasschutz.kern.Entscheider
+import io.github.zvulpi.glasschutz.kern.Liste
 import io.github.zvulpi.glasschutz.rechte.AppRecht
 import io.github.zvulpi.glasschutz.rechte.Apps
 import kotlinx.coroutines.Dispatchers
@@ -87,7 +89,7 @@ class Hinweis(val titel: String, val text: String, val knopf: String? = null, va
 fun StartSeite(app: GlasSchutzApp, navi: Navi, schalte: (Boolean) -> Unit) {
     val l by app.lage.collectAsStateWithLifecycle()
     val heute by laufend(app, Heute(0, emptyList()), app.einstellungen.protokollAn) { Heute(app.protokoll.heute(), app.protokoll.topApps(5)) }
-    val hinweis = hinweis(app, l, schalte)
+    val hinweis = hinweis(app, navi, l, schalte)
     Seite("Glas Schutz") {
         item(key = "held") { Held(app, l, schalte) }
         if (hinweis != null) item(key = "hinweis") {
@@ -176,7 +178,7 @@ private fun Held(app: GlasSchutzApp, l: Lage, schalte: (Boolean) -> Unit) {
 
 /** Höchstens ein Hinweis auf einmal, der wichtigste zuerst. */
 @Composable
-private fun hinweis(app: GlasSchutzApp, l: Lage, schalte: (Boolean) -> Unit): Hinweis? {
+private fun hinweis(app: GlasSchutzApp, navi: Navi, l: Lage, schalte: (Boolean) -> Unit): Hinweis? {
     val c = LocalContext.current; val n = rueckkehr()
     val an = l.zustand == Zustand.AN
     val leben = LocalLifecycleOwner.current.lifecycle
@@ -192,7 +194,10 @@ private fun hinweis(app: GlasSchutzApp, l: Lage, schalte: (Boolean) -> Unit): Hi
     }
     val fremd by produceState(false, l.zustand, n) { value = withContext(Dispatchers.IO) { Aufgaben.fremdesVpn(c) } }
     val akkuFrei = remember(n) { c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName) }
+    val pruefung by app.sicherheit.stand.collectAsStateWithLifecycle()
+    val dringend = pruefung?.befunde?.filter { it.stufe == Dringlichkeit.DRINGEND }.orEmpty()
     return when {
+        dringend.isNotEmpty() -> Hinweis(if (dringend.size == 1) "„${dringend[0].name}“ bald ansehen" else "${dringend.size} Apps bald ansehen", "Die App-Prüfung hat etwas Auffälliges gefunden.", "Ansehen") { navi.geh(Ort.CHECK) }
         l.sperre && l.zustand != Zustand.AUS -> Hinweis("Pause sperrt gerade das Internet", "In Android ist „Verbindungen ohne VPN blockieren“ an. Ausschalten, damit Pausen und Ausnahmen funktionieren.", "VPN-Einstellungen") { Wege.vpn(c) }
         l.zustand == Zustand.FEHLER -> Hinweis("Der Filter hat angehalten", "Dein Internet läuft normal weiter, nur ungefiltert.", "Neu starten") { schalte(true) }
         (l.zustand == Zustand.ANDERES_VPN || l.zustand == Zustand.AUS) && fremd ->
@@ -274,7 +279,7 @@ private fun EintragKarte(app: GlasSchutzApp, e: Eintrag, mitApp: Boolean) {
     }
     Blatt(offen, { offen = false }) {
         T(e.adresse, groesse = 19.sp, dicke = 600)
-        T("Blockiert durch ${e.quelle}. Eine Freigabe wirkt nach spätestens 20 Sekunden, manche Apps brauchen einen Neustart.", Modifier.padding(top = 6.dp, bottom = 18.dp), groesse = 15.sp, farbe = farben.leise)
+        T((if (e.quelle == Liste.GEFAHR.titel) "Achtung: Diese Adresse steht auf einer Liste für Betrug und Schadsoftware. Erlaube sie nur, wenn du sie gut kennst. " else "Blockiert durch ${e.quelle}. ") + "Eine Freigabe wirkt nach spätestens 20 Sekunden, manche Apps brauchen einen Neustart.", Modifier.padding(top = 6.dp, bottom = 18.dp), groesse = 15.sp, farbe = farben.leise)
         if (e.paket != UNBEKANNT && e.paket != "android") {
             Knopf("Nur für $name", Modifier.fillMaxWidth(), voll = true) { erlaube(app, e.adresse, e.paket); offen = false; stand++ }
             Spacer(Modifier.height(10.dp))

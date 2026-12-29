@@ -23,14 +23,14 @@ class Aufgaben : JobService() {
         thread(name = "aufgabe") {
             runCatching {
                 when (p.jobId) {
-                    WLAN -> if (faellig(app, 23)) app.listen.aktualisiere()
-                    NOTFALLS -> if (faellig(app, 70)) app.listen.aktualisiere()
+                    WLAN -> if (faellig(app, 23)) hole(app)
+                    NOTFALLS -> if (faellig(app, 70)) hole(app)
                     VPN_ENDE -> if (fremdesVpn(app)) app.einstellungen.fremdesVpnGesehen = true else {
                         // Hast du den Filter selbst in Android getrennt, kommt keine Erinnerung.
                         if (!SchutzDienst.laeuft && app.einstellungen.gewollt && app.einstellungen.fremdesVpnGesehen) Hinweise.wiederFrei(app)
                         getSystemService(JobScheduler::class.java).cancel(VPN_ENDE)
                     }
-                    KONTROLLE -> weiterFallsGewollt(app)
+                    KONTROLLE -> { weiterFallsGewollt(app); app.sicherheit.pruefeFallsNoetig() }
                     MIKRO -> Nutzung.pruefeMikrofon(app)
                 }
             }
@@ -43,6 +43,9 @@ class Aufgaben : JobService() {
 
     companion object {
         private const val WLAN = 1; private const val NOTFALLS = 2; private const val VPN_ENDE = 3; private const val MIKRO = 4; private const val KONTROLLE = 5
+
+        /** Filterlisten und die Liste der Überwachungs-Apps, zusammen höchstens einmal am Tag. */
+        fun hole(app: GlasSchutzApp) { app.listen.aktualisiere(); app.sicherheit.aktualisiere() }
 
         /** Startet den Schutz wieder, falls er an sein sollte, aber nicht läuft. */
         fun weiterFallsGewollt(app: GlasSchutzApp) {

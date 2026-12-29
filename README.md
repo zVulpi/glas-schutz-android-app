@@ -17,12 +17,25 @@ Lokaler Tracker-Filter für Android 14+ (gebaut für POCO F8 Ultra, HyperOS 3). 
 |---|---|
 | Ausgewogen | Multi Light, TikTok |
 | Streng | Multi Pro, TikTok, DoH |
+| Schalter „Schadseiten sperren“ (Standard: an) | dazu Threat Intelligence Feeds, mittlere Fassung |
 
 `app/src/main/assets/listen/frei.txt` enthält Adressen für Anmeldung, Bezahlen, Push und Videos, die nie blockiert werden.
 
+## Sicherheit (ab 1.2)
+
+`Sicherheit` prüft alle Apps beim Öffnen, nach jeder Installation, sobald eine Bedienungshilfe eingeschaltet wird und mindestens einmal am Tag. Alles bleibt auf dem Handy.
+
+- **Bekannte Überwachungs-Apps:** Paketname und Zertifikat aus [stalkerware-indicators](https://github.com/AssoEchap/stalkerware-indicators) (Echap, CC BY 4.0). Steht eine App auch in `watchware.yaml`, gilt die mildere Einordnung.
+- **Merkmale:** Die Regeln stehen in `kern/AppPruefung.kt`. Apps aus einem Store oder dem System fallen nur über die Liste auf, alle anderen erst mit mächtigen Rechten, nachgeahmtem Namen oder sehr altem Ziel-Android.
+- **Eigene Apps** sind über `SHA-256("paket:zertifikat")` ausgenommen (`FAMILIE` in `Sicherheit.kt`).
+- `HandyCheck` liest Grundeinstellungen des Handys und ändert nichts.
+- Bewusst nicht dabei: Prüfsummen bekannter Schadprogramme. Schon eine kleine Änderung ergibt eine neue Prüfsumme.
+
+Es ergänzt Play Protect und ersetzt es nicht. Attrappen zum Testen: `pruefapp`, Varianten `spion` und `trojaner`. Beide tun nichts.
+
 ## Aussehen
 
-Regler → Aussehen: „Wie Launcher“ (Standard), „Glas“ oder „Matt“. „Wie Launcher“ liest `content://io.github.zvulpi.glas.aussehen`
+Regler → Aussehen: „Wie Glas“ (Standard), „Glas“ oder „Matt“. „Wie Glas“ liest `content://io.github.zvulpi.glas.aussehen`
 (Launcher „Glas“ ab 6.16, `call("aussehen")`: `ok`, `matt`, `hell`, `mattfarbe`), solange die App sichtbar ist. Fehlt der Launcher oder ist er älter, bleibt es beim Glas. Antwortet er nur kurz nicht, gilt der letzte Stand.
 Alle übrigen Farben leitet `Farben` aus `mattfarbe` ab, mit einem Kontrast von mindestens 4,5:1.
 
@@ -63,3 +76,6 @@ Nicht geprüft: echtes HyperOS (Autostart, Akku-Regeln, Xiaomi-Einstellungsseite
 echte Apps wie TikTok und Banking, reine IPv6-Netze, die echten DNS-Anbieter aus der App heraus, der echte Launcher „Glas“.
 
 Version 1.1, mattes Aussehen: Update über 1.0, Wechsel im laufenden Betrieb, Absturz und Fehlen des Launchers im Emulator mit einem nachgestellten Launcher geprüft, nicht mit dem echten.
+
+Version 1.2, Sicherheit: im Emulator mit Attrappen geprüft (neue App im Hintergrund, Bedienungshilfe, SMS, Überlagern, Geräteverwaltung, Benachrichtigung, Deinstallieren, Schadseiten).
+Von den 100.000 meistbesuchten Webseiten (Tranco) trifft die Schadseiten-Liste 239, unter den ersten 1.000 eine. Nicht geprüft: Fehlalarme mit den echten Apps eines Handys, Eigenheiten von HyperOS.

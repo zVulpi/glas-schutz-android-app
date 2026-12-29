@@ -13,7 +13,8 @@ enum class Liste(val datei: String, val titel: String, val zweck: String, val mi
     LIGHT("light", "HaGeZi Multi Light", "Tracker und Werbung, zurückhaltend", 40_000),
     PRO("pro", "HaGeZi Multi Pro", "Tracker und Werbung, gründlich", 90_000),
     TIKTOK("native.tiktok", "HaGeZi TikTok", "Messadressen von TikTok", 150),
-    DOH("doh", "HaGeZi DoH", "Eigenes DNS in Browsern und Apps", 500);
+    DOH("doh", "HaGeZi DoH", "Eigenes DNS in Browsern und Apps", 500),
+    GEFAHR("tif.medium", "HaGeZi Threat Intelligence", "Betrug, Phishing und Schadsoftware", 100_000);
 
     val adresse get() = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/$datei-onlydomains.txt"
 }

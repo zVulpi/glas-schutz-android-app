@@ -101,7 +101,7 @@ class Farben(dunkel: Boolean, val matt: Color? = null) {
         fun kontrast(a: Color, b: Color): Float { val x = a.luminance() + 0.05f; val y = b.luminance() + 0.05f; return maxOf(x, y) / minOf(x, y) }
         fun mattStandard(dunkel: Boolean) = if (dunkel) Color(0xFF1D2328) else Color(0xFFFAFBFC)
 
-        /** Eigene Wahl zuerst. „Wie Launcher“ übernimmt, was er vorgibt; ohne ihn bleibt es beim Glas. */
+        /** Eigene Wahl zuerst. „Wie Glas“ übernimmt, was er vorgibt; ohne ihn bleibt es beim Glas. */
         fun fuer(f: Flaeche, v: Vorgabe?, system: Boolean): Farben = when (f) {
             Flaeche.GLAS -> Farben(system)
             Flaeche.MATT -> Farben(system, mattStandard(system))

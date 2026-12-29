@@ -16,6 +16,7 @@
 | `an` | boolean | Der Filter arbeitet gerade. In der Pause `false`. |
 | `pauseBis` | long | Ende der Pause, Millisekunden seit 1970. `0`: keine Pause. |
 | `blockiertHeute` | int | seit Mitternacht, Ortszeit |
+| `auffaellig` | int | ab 1.2: Zahl der Apps, die sich die Person ansehen sollte. `-1`: noch nie geprüft. Fehlt in älteren Versionen. |
 | `topApps` | ArrayList&lt;Bundle&gt; | höchstens 5, absteigend. Je `name` (String), `anzahl` (int), `paket` (String). Leer, wenn das Protokoll aus ist. |
 
 Zustände: `an` = an · `!an && pauseBis > 0` = Pause · `!an && pauseBis == 0` = aus.

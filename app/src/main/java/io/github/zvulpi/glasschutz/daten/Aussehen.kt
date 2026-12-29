@@ -12,7 +12,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 
-enum class Flaeche(val titel: String) { LAUNCHER("Wie Launcher"), GLAS("Glas"), MATT("Matt") }
+enum class Flaeche(val titel: String) { LAUNCHER("Wie Glas"), GLAS("Glas"), MATT("Matt") }
 
 /** Was der Launcher „Glas“ gerade zeigt. [farbe] ist seine deckende Farbe für matte Flächen. */
 data class Vorgabe(val matt: Boolean, val hell: Boolean, val farbe: Int?)
